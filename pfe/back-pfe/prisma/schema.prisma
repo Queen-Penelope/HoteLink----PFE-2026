@@ -1,0 +1,337 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  password      String
+  name          String
+  phone         Int?
+  country       String?
+  city          String?
+  role          Role     @default(USER)
+  status        Status   @default(ACTIVE)
+  reports       Report[]
+  hotels        Hotel[]
+  agencyHotels  AgencyHotel[]
+  reservations  Reservation[]
+  rooms         Room[]
+
+  contract      Contract?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Contract {
+  id                 Int            @id @default(autoincrement())
+  
+  agencyId           Int            @unique
+  agency             User           @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  platformFeePercent Float          @default(10)
+  status             ContractStatus @default(PENDING)
+
+  startDate          DateTime       @default(now())
+  endDate            DateTime?
+
+  notes              String?
+  patente            String         @unique
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+}
+
+model Hotel {
+  id            Int              @id @default(autoincrement())
+  name          String           @unique
+  hotelStatus   HotelStatus      @default(UNARCHIVED)  // global status — only flipped when owner archives AND no other active links exist
+  isArchived    Boolean          @default(false)        // owner's personal archive flag
+  stars         Int              @default(0)
+  environment   HotelEnvironment @default(CITY)
+  images        HotelImage[]
+  country       String
+  capacity      Int
+
+  address       String  @unique
+  city          String
+  zipCode       String?
+  latitude      Float?
+  longitude     Float?
+  amenities     String[]
+  languages     String[]
+
+  hasBreakfast  Boolean @default(false)
+  hasParking    Boolean @default(false)
+  checkInFrom   String  @default("12:00")
+  checkInTo     String  @default("12:00")
+  checkOutFrom  String  @default("00:00")
+  checkOutTo    String  @default("10:00")
+
+  ownerId       Int
+  owner         User @relation(fields: [ownerId], references: [id])
+
+  rooms         Room[]
+  agencyHotels  AgencyHotel[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model AgencyHotel {
+  agencyId    Int
+  hotelId     Int
+  isArchived  Boolean  @default(false)  // per-agency archive flag for linked hotels
+
+  agency    User  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  hotel     Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  linkedAt  DateTime @default(now())
+
+  @@id([agencyId, hotelId])
+}
+
+model Room {
+  id                  Int      @id @default(autoincrement())
+  type                String
+  count               Int      @default(1)
+
+  capacity            Int
+  bedTypes            String[]
+  isBathroomPrivate   Boolean  @default(true)
+  bathroomAmenities   String[]
+  equipments          String[]
+
+  pricePerNight       Float
+  currency            String    @default("TND")
+  agencyPercentage    Float     @default(0)
+  discountPrice       Float?
+  discountExpires     DateTime?
+
+  status              String   @default("Available")
+  linenStatus         Boolean  @default(true)
+
+  view                ViewType?
+  formule             Pention? @default(LPD)
+
+  hotelId             Int
+  hotel               Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  agencyId            Int?
+  agency              User?    @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+
+  reservations        Reservation[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Reservation {
+  id            Int               @id @default(autoincrement())
+  userId        Int
+  user          User              @relation(fields: [userId], references: [id])
+
+  roomId        Int
+  room          Room              @relation(fields: [roomId], references: [id])
+
+  checkIn       DateTime
+  checkOut      DateTime
+
+  totalPrice    Float
+
+  status        ReservationStatus @default(PENDING)
+
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus     @default(PENDING)
+
+  createdAt     DateTime          @default(now())
+}
+
+model Suplier {
+  id            Int           @id @default(autoincrement())
+  name          String
+  code          String        @unique
+  contractDate  DateTime
+  picture       String?
+  status        SuplierStatus @default(ACTIVE)
+
+  imports       FileImport[]
+  hotels        HotelSupplier[]
+  rooms         RoomCleaned[]
+  createdAt     DateTime      @default(now())
+}
+
+model FileImport {
+  id          Int      @id @default(autoincrement())
+  fileName    String
+  importDate  DateTime @default(now())
+  status      String
+  newRecords  Int      @default(0)
+  duplicates  Int      @default(0)
+
+  suplierId   Int
+  suplier     Suplier  @relation(fields: [suplierId], references: [id])
+}
+
+model HotelCleaned {
+  id          Int      @id @default(autoincrement())
+  uid         String?
+  code        String?
+  name        String
+  stars       Int?
+  address     String?
+  country     String?
+  latitude    Float?
+  longitude   Float?
+  photo       String?
+  rank        Int?
+  cityId      String
+
+  suplierId   Int
+
+  rooms       RoomCleaned[]
+  suppliers   HotelSupplier[]
+}
+
+model HotelSupplier {
+  id        Int          @id @default(autoincrement())
+  hotelId   Int
+  hotel     HotelCleaned @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  suplierId Int
+  suplier   Suplier      @relation(fields: [suplierId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, suplierId])
+}
+
+model HotelPending {
+  id        Int     @id @default(autoincrement())
+  uid       String?
+  name      String
+  stars     Int?
+  address   String?
+  suplierId Int
+}
+
+// ====================== ENUMS ======================
+
+enum Role {
+  ADMIN
+  AGENCY
+  USER
+}
+
+enum Status {
+  ACTIVE
+  DESACTIVATED
+  ARCHIVED
+}
+
+enum ContractStatus {
+  PENDING
+  ACTIVE
+  ENDED
+}
+
+enum HotelEnvironment {
+  CITY
+  BEACH
+  MOUNTAIN
+  DESERT
+  RURAL
+}
+
+enum HotelStatus {
+  ARCHIVED
+  UNARCHIVED
+}
+
+enum ViewType {
+  MER
+  PISCINE
+  JARDIN
+  VILLE
+}
+
+enum Pention {
+  LPD
+  DP
+  PC
+  ALL_IN
+  AI_SOFT
+}
+
+enum SuplierStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum ReservationStatus {
+  PENDING
+  APPROVED
+  CANCELED
+}
+
+enum PaymentMethod {
+  ONLINE
+  ON_ARRIVAL
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+model Report {
+  id        Int      @id @default(autoincrement())
+  agencyId  Int?
+  agency    User?     @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  filename  String
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+model RoomCleaned {
+  id          Int      @id @default(autoincrement())
+
+  uid         String?
+  name        String
+  type        String?
+  capacity    Int?
+  price       Float?
+  currency    String? @default("TND")
+
+  bedTypes    String[]
+  equipments  String[]
+
+  hotelId     Int
+  hotel       HotelCleaned @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  suplierId   Int
+  suplier     Suplier      @relation(fields: [suplierId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+model HotelImage {
+  id        Int      @id @default(autoincrement())
+  hotelId   Int
+  hotel     Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  data      Bytes
+  mimeType  String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+

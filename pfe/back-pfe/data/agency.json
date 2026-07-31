@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "text": "Une agence peut ajouter, modifier et archiver des hôtels avec leurs informations complètes.",
+    "tag": "hotel"
+  },
+  {
+    "id": 2,
+    "text": "Les chambres peuvent être configurées avec prix, capacité et disponibilité par hôtel.",
+    "tag": "room"
+  },
+  {
+    "id": 3,
+    "text": "Les réservations permettent de suivre clients, paiements et statuts en temps réel.",
+    "tag": "reservation"
+  },
+  {
+    "id": 4,
+    "text": "Les statistiques montrent les performances des hôtels et le revenu global.",
+    "tag": "analytics"
+  }
+]
